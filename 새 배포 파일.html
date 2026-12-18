@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>2026 VROONG 연말행사 · 내 조 확인</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #181b22;
+    --line: #2a2f3a;
+    --text: #f3f4f6;
+    --muted: #9aa3b2;
+    --accent: #05CD82;
+    --accent-ink: #1a1a1a;
+    --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: radial-gradient(120% 80% at 50% 0%, #1d2230 0%, var(--bg) 60%);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 400px; }
+  .eyebrow {
+    font-size: 13px; font-weight: 600; letter-spacing: .08em;
+    color: var(--accent); text-align: center; margin-bottom: 8px;
+  }
+  h1 { font-size: 26px; font-weight: 800; text-align: center; line-height: 1.3; }
+  .sub { color: var(--muted); font-size: 15px; text-align: center; margin-top: 8px; line-height: 1.5; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 24px 20px; margin-top: 28px;
+  }
+  label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  input {
+    width: 100%; font: inherit; font-size: 18px; color: var(--text);
+    background: #0f1218; border: 1.5px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; outline: none; transition: border-color .15s;
+  }
+  input:focus { border-color: var(--accent); }
+  .btn {
+    width: 100%; font: inherit; font-size: 17px; font-weight: 700;
+    border: 0; border-radius: 12px; padding: 15px 16px; margin-top: 14px; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); transition: transform .05s, opacity .15s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost { background: transparent; color: var(--muted); border: 1.5px solid var(--line); font-weight: 600; }
+  .msg { min-height: 20px; margin-top: 12px; font-size: 14px; color: var(--danger); line-height: 1.5; }
+  .hidden { display: none !important; }
+
+  /* 결과 화면 */
+  .result { text-align: center; }
+  .hello { font-size: 18px; font-weight: 600; }
+  .dept { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .team-label { margin-top: 28px; font-size: 15px; color: var(--muted); }
+  .team {
+    font-size: 96px; font-weight: 900; line-height: 1; margin-top: 6px;
+    color: var(--accent); letter-spacing: -0.03em;
+    animation: pop .45s cubic-bezier(.2,1.4,.4,1);
+  }
+  .team small { font-size: 44px; font-weight: 800; margin-left: 2px; }
+  .hint { color: var(--muted); font-size: 14px; margin-top: 18px; line-height: 1.5; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* 동명이인 선택 */
+  .choices { display: grid; gap: 10px; margin-top: 16px; }
+  .choice {
+    font: inherit; text-align: left; width: 100%; cursor: pointer;
+    background: #0f1218; color: var(--text); border: 1.5px solid var(--line);
+    border-radius: 12px; padding: 14px 16px; font-size: 16px;
+  }
+  .choice:active, .choice:hover { border-color: var(--accent); }
+  .choice span { color: var(--muted); font-size: 14px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="eyebrow">2026 VROONG 연말행사</p>
+  <h1>환영합니다!</h1>
+  <p class="sub">이름을 입력하면 오늘 앉으실 조를 알려드려요.</p>
+
+  <!-- 1. 이름 입력 -->
+  <section id="step-input" class="card">
+    <form id="form" autocomplete="off">
+      <label for="name">이름</label>
+      <input id="name" name="name" type="text" inputmode="text" placeholder="예) 홍길동" enterkeyhint="done" />
+      <button class="btn" type="submit">확인</button>
+      <p id="msg" class="msg" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- 1-1. 동명이인 선택 -->
+  <section id="step-choose" class="card hidden">
+    <p class="hello">같은 이름이 여러 명 있어요.</p>
+    <p class="dept">본인 소속을 선택해 주세요.</p>
+    <div id="choices" class="choices"></div>
+    <button class="btn ghost" type="button" data-reset>다시 입력하기</button>
+  </section>
+
+  <!-- 2. 결과 -->
+  <section id="step-result" class="card result hidden">
+    <p class="hello"><span id="r-name"></span>님, 반가워요!</p>
+    <p class="dept" id="r-dept"></p>
+    <p class="team-label">오늘 자리는</p>
+    <p class="team"><span id="r-team"></span><small>조</small></p>
+    <p class="hint">행사장 테이블의 조 번호를 확인하고 착석해 주세요.</p>
+    <button class="btn ghost" type="button" data-reset>처음으로</button>
+  </section>
+</main>
+
+<script>
+/* ============================================================
+   명단 데이터 — [조, 소속, 이름]
+   · 명단이 바뀌면 이 배열만 고치면 됩니다.
+   · 이름 뒤 B/C 등 영문 대문자 한 글자는 동명이인 구분용이며,
+     화면에는 표시되지 않고 입력 시에도 생략 가능합니다.
+   ============================================================ */
+const ROSTER = [
+  // 1조
+  [1, "핀테크팀", "김윤수"],
+  [1, "부경파트", "김태현"],
+  [1, "PO팀", "박선영"],
+  [1, "라스트마일운영실", "방형진"],
+  [1, "경기남부파트", "손승진"],
+  [1, "크라우드소싱팀", "육서영"],
+  [1, "광주전라파트", "이백송"],
+  [1, "법인영업팀", "임동환"],
+  [1, "재무회계실", "최은진"],
+  // 2조
+  [2, "전략기획실", "김희영"],
+  [2, "라스트마일운영실", "민천홍"],
+  [2, "OD팀", "손지훈"],
+  [2, "서비스개발1팀", "원승준"],
+  [2, "핀테크팀", "이준성"],
+  [2, "LX2팀", "이현우"],
+  [2, "대전충청파트", "이정은"],
+  [2, "수요확장팀", "전수민"],
+  [2, "라스트마일운영실(인턴)", "정유지"],
+  // 3조
+  [3, "법인영업관리팀", "김수민"],
+  [3, "핀테크팀", "김용직"],
+  [3, "Mobile/PC팀", "소재빈"],
+  [3, "경기서부파트", "손기범"],
+  [3, "PD팀", "이선아"],
+  [3, "대구경북파트", "이수비"],
+  [3, "강남서부파트", "주재욱"],
+  [3, "CEO", "채윤서"],
+  [3, "수요확장팀", "한승우"],
+  // 4조
+  [4, "배달품질팀", "김가연"],
+  [4, "CX운영팀", "박나래"],
+  [4, "대전충청파트", "박범춘"],
+  [4, "CX기획팀", "서강현"],
+  [4, "QA팀", "성박현"],
+  [4, "경기북부파트", "심상민"],
+  [4, "Platform Engineering팀", "이종선"],
+  [4, "M&S본부", "최재성"],
+  [4, "서비스개발1팀", "한영수"],
+  [4, "CX기획팀(인턴)", "김남훈"],
+  // 5조
+  [5, "LX4팀", "김기훈"],
+  [5, "법인영업관리팀", "김다운"],
+  [5, "경기북부파트", "김솔"],
+  [5, "서비스개발1팀", "김현준B"],
+  [5, "서비스개발2팀", "김희겸"],
+  [5, "PO팀", "안재형"],
+  [5, "플랫폼사업본부", "이상범"],
+  [5, "CX기획팀", "이소연"],
+  [5, "운영기획팀", "장문정"],
+  [5, "LX3팀", "이용준"],
+  // 6조
+  [6, "강북파트", "김동민"],
+  [6, "법인영업팀", "김승범"],
+  [6, "재무회계실", "김현정"],
+  [6, "CX운영팀", "송태우"],
+  [6, "경기남부파트", "유근원"],
+  [6, "크라우드소싱팀", "이승훈"],
+  [6, "PO팀", "임수경"],
+  [6, "대전충청파트", "장혜원"],
+  [6, "Mobile/PC팀", "정인석"],
+  [6, "서비스개발2팀", "최태건"],
+  // 7조
+  [7, "운영기획팀", "강성하"],
+  [7, "AI/ML팀", "김정무"],
+  [7, "법인영업관리팀", "안옥희"],
+  [7, "경기남부파트", "이창민"],
+  [7, "대전충청파트", "이창은"],
+  [7, "재무회계실", "이현화"],
+  [7, "Mobile/PC팀", "정성욱"],
+  [7, "수요확장팀", "정찬규"],
+  [7, "LX1팀", "진정현"],
+  // 8조
+  [8, "배달품질팀", "고성민"],
+  [8, "배달품질팀(인턴)", "이지빈"],
+  [8, "경기서부파트", "김범기"],
+  [8, "재무회계실", "김시온"],
+  [8, "PD팀(인턴)", "장혁규"],
+  [8, "PD팀", "송슬기"],
+  [8, "강북파트", "신선호"],
+  [8, "서비스개발2팀", "신성재"],
+  [8, "법인영업팀", "이영호"],
+  [8, "대구경북파트", "임정민"],
+  // 9조
+  [9, "IT 보안팀", "김수호"],
+  [9, "대전충청파트", "박이슬"],
+  [9, "전략기획팀", "배철현"],
+  [9, "PD팀", "백유라"],
+  [9, "서비스개발1팀", "송정훈"],
+  [9, "부경파트", "이동호"],
+  [9, "CX운영팀", "이용수"],
+  [9, "법인영업관리팀", "장아영"],
+  [9, "수요확장팀", "표진영"],
+  [9, "전략기획팀(인턴)", "김성현"],
+  // 10조
+  [10, "마케팅기획팀", "강윤우"],
+  [10, "대구경북파트", "공경혜"],
+  [10, "법인영업팀", "김법상"],
+  [10, "서비스개발1팀", "김선우"],
+  [10, "CX기획팀", "박준영"],
+  [10, "CX운영팀", "윤소연"],
+  [10, "수요확장팀", "이승훈B"],
+  [10, "운영기획팀", "이일건"],
+  [10, "Mobile/PC팀", "이찬헌"],
+  [10, "마케팅기획팀(인턴)", "배채은"],
+  // 11조
+  [11, "강남서부파트", "김민혁"],
+  [11, "AI/ML팀", "김이석"],
+  [11, "서비스개발2팀", "김현준C"],
+  [11, "수요확장팀", "방진선"],
+  [11, "운영기획팀", "안지원"],
+  [11, "라스트마일기획실", "임지호"],
+  [11, "PO팀", "정희연"],
+  [11, "재무회계실", "정희윤"],
+  [11, "OD팀", "홍태욱"],
+  // 12조
+  [12, "서비스개발1팀", "김태훈"],
+  [12, "홍보팀", "류범열"],
+  [12, "AI/ML팀", "배영섭"],
+  [12, "강남서부파트", "송준석"],
+  [12, "부경파트", "이태윤"],
+  [12, "마켓플레이스실", "이동현"],
+  [12, "경영기획팀(인턴)", "태윤정"],
+  [12, "크라우드소싱팀", "이지혜"],
+  [12, "법인영업관리팀", "정송이"],
+  [12, "경영기획팀", "최건"],
+  // 13조
+  [13, "운영기획팀", "고재경"],
+  [13, "서비스개발2팀", "김도안"],
+  [13, "재무회계실", "김소이"],
+  [13, "경기서부파트", "김준용"],
+  [13, "강남동부파트", "이승주"],
+  [13, "PD팀", "이재이"],
+  [13, "대전충청파트", "임경일"],
+  [13, "서비스개발1팀", "주영익"],
+  [13, "법인영업관리팀", "조한솔"],
+  [13, "재무회계실(인턴)", "양성현"],
+  // 14조
+  [14, "IT 보안팀", "고성진"],
+  [14, "QA팀", "권구희"],
+  [14, "강북파트", "김건"],
+  [14, "광주전라파트", "김형노"],
+  [14, "경기남부파트", "도성재"],
+  [14, "운영기획팀", "윤가영"],
+  [14, "재무회계실", "이상겸"],
+  [14, "배달품질팀", "장석"],
+  [14, "법인영업관리팀", "형하은"],
+  [14, "부경파트", "박규태"],
+  // 15조
+  [15, "PO팀", "강수은"],
+  [15, "법인영업실", "강인한"],
+  [15, "운영기획팀", "김영길"],
+  [15, "경기남부파트", "김예림"],
+  [15, "Platform Engineering팀", "김태일"],
+  [15, "수요확장팀", "여영은"],
+  [15, "대구경북파트", "조두영"],
+  [15, "재무회계실", "최은희"],
+  [15, "서비스개발1팀", "현승우"],
+  [15, "Mobile/PC팀", "김동언"],
+];
+
+/* ============================ 로직 ============================ */
+const people = ROSTER.map(([team, dept, raw]) => ({
+  team, dept, raw,
+  name: raw.replace(/[A-Z]$/, ""),          // 화면 표시용 (B/C 제거)
+  key: raw.replace(/\s+/g, "").toUpperCase(), // 정확 일치용
+}));
+
+const $ = (id) => document.getElementById(id);
+const steps = ["step-input", "step-choose", "step-result"];
+function show(id) { steps.forEach(s => $(s).classList.toggle("hidden", s !== id)); }
+
+function find(input) {
+  const q = input.replace(/\s+/g, "").toUpperCase();
+  if (!q) return [];
+  // "김현준B"처럼 구분자까지 입력한 경우 정확히 그 사람
+  const exact = people.filter(p => p.key === q && /[A-Z]$/.test(p.raw));
+  if (exact.length) return exact;
+  // 일반 입력은 B/C를 뗀 이름으로 비교 → 동명이인 모두 반환
+  return people.filter(p => p.name === q);
+}
+
+function showResult(p) {
+  $("r-name").textContent = p.name;
+  $("r-dept").textContent = p.dept;
+  $("r-team").textContent = p.team;
+  show("step-result");
+}
+
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const value = $("name").value;
+  const msg = $("msg");
+  msg.textContent = "";
+
+  if (!value.trim()) { msg.textContent = "이름을 입력해 주세요."; return; }
+
+  const hits = find(value);
+  if (hits.length === 0) {
+    msg.textContent = "명단에서 찾을 수 없어요. 이름을 다시 확인하거나 입구 스태프에게 문의해 주세요.";
+    return;
+  }
+  if (hits.length === 1) { $("name").blur(); showResult(hits[0]); return; }
+
+  // 동명이인 → 소속 선택
+  const box = $("choices");
+  box.innerHTML = "";
+  hits.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.innerHTML = `${p.name}<span>${p.dept}</span>`;
+    b.addEventListener("click", () => showResult(p));
+    box.appendChild(b);
+  });
+  $("name").blur();
+  show("step-choose");
+});
+
+document.querySelectorAll("[data-reset]").forEach(btn =>
+  btn.addEventListener("click", () => {
+    $("name").value = "";
+    $("msg").textContent = "";
+    show("step-input");
+    $("name").focus();
+  })
+);
+</script>
+</body>
+</html>
